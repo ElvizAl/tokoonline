@@ -9,6 +9,7 @@ import {
 import { loadPageData } from '#/lib/route-data'
 import { PageLoading } from '#/modules/dashboard/components/page-loading'
 import { CreateApiKeyForm } from '#/modules/api-access/create-api-key-form'
+import { KeyQuotasPanel } from '#/modules/api-access/key-quotas-panel'
 import { DashboardSidebar } from '#/modules/dashboard/components/dashboard-sidebar'
 import type { FormEvent } from 'react'
 import { getSessionServerFn } from '#/lib/auth/auth.session'
@@ -51,6 +52,7 @@ function CustomersContent({
   const { customers, keys: loadedKeys, message: loadMessage } = pageData
   const [createdKeys, setCreatedKeys] = useState<KeyOption[]>([])
   const [selectedKeyId, setSelectedKeyId] = useState('')
+  const [keyListVersion, setKeyListVersion] = useState(0)
   const keys = [
     ...loadedKeys,
     ...createdKeys.filter(
@@ -115,10 +117,14 @@ function CustomersContent({
         )}
         <CreateApiKeyForm
           onCreated={(key) => {
-            setCreatedKeys((previous) => [...previous, key])
-            setSelectedKeyId(key.id)
+            if (key.isActive) {
+              setCreatedKeys((previous) => [...previous, key])
+              setSelectedKeyId(key.id)
+            }
+            setKeyListVersion((value) => value + 1)
           }}
         />
+        <KeyQuotasPanel version={keyListVersion} />
         <section className="rounded-2xl border border-[#e1e7e3] bg-white p-6">
           <h2 className="font-semibold">Tambah pelanggan</h2>
           <form

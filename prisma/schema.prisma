@@ -46,6 +46,16 @@ model AuditLog {
   @@map("audit_log")
 }
 
+model ApiKeyQuota {
+  routerKeyId String   @id
+  tokenLimit  BigInt?
+  usedTokens  BigInt   @default(0)
+  isBlocked   Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+
+  @@map("api_key_quota")
+}
+
 model Session {
   id        String   @id
   expiresAt DateTime

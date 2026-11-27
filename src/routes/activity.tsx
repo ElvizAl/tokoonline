@@ -19,6 +19,7 @@ export const Route = createFileRoute('/activity')({
 const labels: Record<string, string> = {
   CUSTOMER_CREATED: 'Pelanggan dibuat',
   API_KEY_CREATED: 'API key dibuat',
+  KEY_TOTAL_QUOTA_CHANGED: 'Batas total API key diubah',
   KEY_LINK_CHANGED: 'Koneksi key diubah',
   PASSWORD_RESET: 'Password direset',
   QUOTA_CHANGED: 'Kuota diubah',

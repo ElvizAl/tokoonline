@@ -5,7 +5,7 @@ import { createApiKeyServerFn } from './admin-keys.api'
 export function CreateApiKeyForm({
   onCreated,
 }: {
-  onCreated: (key: { id: string; name: string }) => void
+  onCreated: (key: { id: string; name: string; isActive: boolean }) => void
 }) {
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
@@ -26,11 +26,18 @@ export function CreateApiKeyForm({
     setCopyMessage('')
     setCreatedKey(null)
     try {
-      const result = await createApiKeyServerFn({ data: { name } })
+      const limit = String(new FormData(form).get('tokenLimit') ?? '').trim()
+      const result = await createApiKeyServerFn({
+        data: { name, tokenLimit: limit === '' ? null : Number(limit) },
+      })
       setMessage(result.message)
       if (result.success) {
         setCreatedKey(result.key.key)
-        onCreated({ id: result.key.id, name: result.key.name })
+        onCreated({
+          id: result.key.id,
+          name: result.key.name,
+          isActive: limit === '' || Number(limit) > 0,
+        })
         form.reset()
       }
     } catch {
@@ -77,6 +84,19 @@ export function CreateApiKeyForm({
             className="mt-2 h-11 w-full rounded-lg border border-[#dce4de] bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-[#95ae82]"
           />
         </label>
+        <label className="min-w-0 flex-1 text-sm">
+          Batas total token
+          <input
+            name="tokenLimit"
+            type="number"
+            min={0}
+            max={Number.MAX_SAFE_INTEGER}
+            step={1}
+            disabled={pending}
+            placeholder="Kosong = tanpa batas"
+            className="mt-2 h-11 w-full rounded-lg border border-[#dce4de] bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-[#95ae82]"
+          />
+        </label>
         <button
           disabled={pending}
           className="h-11 cursor-pointer rounded-lg bg-[#27583f] px-5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
@@ -84,6 +104,10 @@ export function CreateApiKeyForm({
           {pending ? 'Membuat…' : 'Buat API key'}
         </button>
       </form>
+      <p className="mt-2 text-xs leading-5 text-[#7a8980]">
+        Input + output sepanjang pemakaian key. Tidak reset bulanan. Nilai 0
+        memblokir akses; pemeriksaan setiap 30 detik selama server aktif.
+      </p>
       <p role="status" className="mt-3 text-sm">
         {message}
       </p>

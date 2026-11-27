@@ -1,5 +1,20 @@
 # Customer access operations
 
+## Lifetime limits per API key
+
+In Admin → Customers, enter **Batas total token** when creating a key, or edit existing keys under **Batas total API key**. This counts input + output across all models using 9Router's `all` usage period, including historical usage before the limit was configured. Empty means unlimited; zero blocks the key. Both standalone keys and customer-linked keys are enforced. Raising/removing this limit only restores keys disabled by this application, and customer inactivity, expiry and 30-day limits still apply.
+
+The continuously running server checks every 30 seconds; this is polling enforcement, so in-flight requests and remote failures can exceed the limit. Keep 9Router usage history intact: the stored highest observed usage prevents exhausted keys being restored after history decreases, but is not a replacement for the upstream usage ledger. This limit does not reset monthly.
+
+For an existing database without a Prisma migration baseline, apply the additive table setup once:
+
+```sh
+bunx --no-install prisma db execute --file prisma/migrations/202611280001_api_key_quota/migration.sql
+bun run db:generate
+```
+
+`bun scripts/test-key-quota.ts` verifies standalone/customer enforcement, retries, preserved usage, raising/removing limits, and external-disable preservation. It uses temporary database fixtures and mocks all 9Router calls; no real router keys are modified.
+
 Admin and customer dashboards include a GPT-6 Sol quota tracker. It reads the session (5-hour) and weekly windows reported by each active Codex connection in 9Router, polls every minute, and displays provider reset timestamps in Fiji time. These are shared provider-account quotas, not per-customer or per-model token allowances. Missing windows remain unavailable, and a passed reset timestamp does not clear the displayed usage until the provider reports new data. An active authenticated account is required; customer responses use generic account labels and omit provider account names and IDs. Admins retain the original account labels.
 
 Tokenmaxxing runs access reconciliation on server startup and every 30 seconds through `server/plugins/access.ts`. Run the Node/Bun Nitro server continuously for automatic enforcement. A sleeping/serverless process cannot guarantee these checks. Restart the application after updating it.
