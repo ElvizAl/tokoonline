@@ -8,6 +8,7 @@ test('multiple customer usage periods share one login and one key lookup', async
   process.env.NINEROUTER_BASE_URL = 'https://router.test'
   process.env.NINEROUTER_ADMIN_PASSWORD = 'test'
   const calls: string[] = []
+  let failLifetime = false
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = new URL(String(input))
     calls.push(url.pathname + url.search)
@@ -27,6 +28,12 @@ test('multiple customer usage periods share one login and one key lookup', async
           },
         ],
       })
+    if (
+      url.pathname === '/api/usage/stats' &&
+      failLifetime &&
+      url.search === '?period=all'
+    )
+      return Response.json({}, { status: 503 })
     if (url.pathname === '/api/usage/stats')
       return Response.json({
         byApiKey: {
@@ -52,6 +59,11 @@ test('multiple customer usage periods share one login and one key lookup', async
       () => fetchRouterUsagePeriods('deleted-key', ['all']),
       /KEY_UNAVAILABLE/,
     )
+    failLifetime = true
+    const partial = await fetchRouterUsagePeriods('owned', ['7d', '30d'], 'all')
+    assert.equal(partial.get('7d')?.total, 5)
+    assert.equal(partial.get('30d')?.total, 5)
+    assert.equal(partial.has('all'), false)
   } finally {
     globalThis.fetch = originalFetch
     if (base === undefined) delete process.env.NINEROUTER_BASE_URL

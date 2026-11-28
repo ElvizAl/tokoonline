@@ -78,10 +78,11 @@ export async function createRouterKey(name: string) {
 export async function fetchRouterUsagePeriods(
   keyId: string | undefined,
   periods: UsagePeriod[],
+  optionalPeriod?: UsagePeriod,
 ) {
   const get = await routerClient()
   const unique = [...new Set(periods)]
-  const [histories, keys] = await Promise.all([
+  const [histories, keys, optionalHistory] = await Promise.all([
     Promise.all(
       unique.map(async (period) => ({
         period,
@@ -89,15 +90,32 @@ export async function fetchRouterUsagePeriods(
       })),
     ),
     keyId ? get('/api/keys').then(parseRouterKeys) : Promise.resolve(null),
+    optionalPeriod && !unique.includes(optionalPeriod)
+      ? get(`/api/usage/stats?period=${optionalPeriod}`).then(
+          (history) => ({ period: optionalPeriod, history }),
+          () => null,
+        )
+      : null,
   ])
   const key = keyId ? keys?.find((item) => item.id === keyId) : null
   if (keyId && !key) throw new Error('KEY_UNAVAILABLE')
-  return new Map(
+  const summaries = new Map(
     histories.map(({ period, history }) => [
       period,
       key ? summarizeCustomerUsage(history, key.key) : summarizeUsage(history),
     ]),
   )
+  if (optionalHistory && key) {
+    try {
+      summaries.set(
+        optionalHistory.period,
+        summarizeCustomerUsage(optionalHistory.history, key.key),
+      )
+    } catch {
+      // Invalid optional usage should not hide the selected period.
+    }
+  }
+  return summaries
 }
 export async function fetchRouterUsage(
   keyId?: string,

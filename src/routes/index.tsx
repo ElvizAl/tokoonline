@@ -243,6 +243,7 @@ function DashboardContent({
                   )}
               </section>
               <QuotaCard quota={usage.quota} />
+              <QuotaCard quota={usage.totalQuota} period="lifetime" />
             </>
           )}
 
